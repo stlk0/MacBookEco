@@ -14,6 +14,7 @@ exactly. Other systems remain diagnostic-only.
 | Radeon Pro 5300M alternate EDID (`235FB43D`) | `235FB43D444EEB6055EED98766FBA83F751998DA3F53068F06A2949744AB1EFF` |
 | Radeon Pro 5300M alternate EDID (`AE80F34E`) | `AE80F34E61DF49EA7A6FFD30520C2B1C9C68C3CCF8FC629C2A4A0DAE36A28E7C` |
 | Radeon Pro 5500M normalized EDID | `4B2EA0633F9C80C074E8F06E891B5F179444E0A417CD60AFBD190C732840B7EC` |
+| Radeon Pro 5500M alternate EDID (`EBB24429`) | `EBB244295E5F8AE2BC31D6C13CFB99D84CCB66236E3B2F788CDA1C57AB2235E6` |
 | Native mode | `3072x1920 @ 60 Hz` |
 | GPU | AMD Radeon Pro 5300M or 5500M (`VEN_1002&DEV_7340`) |
 | Tested Radeon Pro 5300M driver | `30.0.13045.22003` |
@@ -26,6 +27,10 @@ exactly. Other systems remain diagnostic-only.
 The model, panel, normalized original EDID, native timing, dimensions, and GPU
 device ID must match. A different driver version produces a warning rather than
 changing the reviewed timing.
+
+The `EBB24429` panel encodes a different image size in its native DTD
+(`00 E0 31` instead of `59 D7 10`). Its 48 Hz and 60 Hz Eco DTDs carry those
+three bytes and are otherwise identical to the ones above.
 
 The 60 Hz Eco mode is hardware-verified for the primary Radeon Pro 5300M profile
 (`CDA0...F3F5`). It is selectable but marked experimental for the alternate

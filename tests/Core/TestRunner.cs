@@ -71,6 +71,18 @@ namespace MacBookEco.Tests.Core
             "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 " +
             "00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 54";
 
+        // Public sanitized APPA044 fixture from issue #25. Its native DTD
+        // carries another image size (00 E0 31 instead of 59 D7 10).
+        private const string ReviewedAppa044Ebb2Edid =
+            "00 FF FF FF FF FF FF 00 06 10 44 A0 00 00 00 00 " +
+            "00 00 01 04 B5 22 16 78 02 0F 41 AE 52 43 B0 26 " +
+            "0E 50 54 00 00 00 01 01 01 01 01 01 01 01 01 01 " +
+            "01 01 01 01 01 01 E7 91 00 50 C0 80 37 70 08 20 " +
+            "98 08 00 E0 31 00 00 1A 00 00 00 00 00 00 00 00 " +
+            "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 " +
+            "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 " +
+            "00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 D2";
+
         private const string Exact48Dtd =
             "DC 91 00 50 C0 80 24 72 08 20 98 08 59 D7 10 00 00 1A";
 
@@ -125,6 +137,9 @@ namespace MacBookEco.Tests.Core
                 Test(
                     "AE80F34E APPA044 still rejects an unreviewed EDID",
                     Ae80Appa044UnknownVariantRejected),
+                Test(
+                    "EBB24429 APPA044 adds modes with its own image size",
+                    Ebb2Appa044ProfileMatches),
                 Test("Unknown hardware and unknown layout are rejected", UnknownProfileRejected),
                 Test("Occupied descriptor layout refuses insertion", OccupiedLayoutRejected),
                 Test("Hardware support is distinct from install readiness", CapabilitySplit),
@@ -678,6 +693,45 @@ namespace MacBookEco.Tests.Core
             Check.False(profile.Match(hardware).CanInstall);
             Check.Throws<InvalidOperationException>(
                 delegate { profile.BuildOverride(hardware); });
+        }
+
+        private static void Ebb2Appa044ProfileMatches()
+        {
+            EdidBaseBlock edid = EdidBaseBlock.ParseHex(ReviewedAppa044Ebb2Edid);
+            var hardware = new HardwareSnapshot(
+                "Apple Inc.",
+                "MacBookPro16,1",
+                true,
+                "APPA044",
+                edid,
+                "AMD Radeon Pro 5500M",
+                "PCI\\VEN_1002&DEV_7340",
+                "30.0.13045.22003");
+            ProfileSelectionResult selected = ProfileCatalog.Select(hardware);
+
+            Check.True(selected.CanInstall);
+            Check.Equal(
+                ProfileCatalog.MacBookPro161Appa044Ebb2EcoModesProfileId,
+                selected.Profile.Id);
+            Check.Equal(0, selected.ClosestMatch.Warnings.Count);
+            Check.True(selected.Profile.GetTargetMode(59).Experimental);
+
+            EdidBaseBlock installed = selected.Profile.BuildOverride(hardware);
+            Check.BytesEqual(
+                edid.PreferredTiming.ToByteArray(),
+                installed.PreferredTiming.ToByteArray());
+            Check.True(installed.ContainsDetailedTiming(DetailedTiming.ParseHex(
+                "DC 91 00 50 C0 80 24 72 08 20 98 08 00 E0 31 00 00 1A")));
+            Check.True(installed.ContainsDetailedTiming(DetailedTiming.ParseHex(
+                "20 92 00 50 C0 80 3C 70 08 20 98 08 00 E0 31 00 00 1A")));
+            Check.False(installed.ContainsDetailedTiming(
+                DetailedTiming.ParseHex(Exact48Dtd)));
+            Check.Equal(
+                selected.Profile,
+                ProfileCatalog.FindExactInstalledProfile(
+                    hardware,
+                    installed.ToByteArray(),
+                    59));
         }
 
         private static void LegacyProfileRemainsRecoveryOnly()
