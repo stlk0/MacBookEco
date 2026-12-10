@@ -32,6 +32,9 @@ namespace MacBookEco.Core
         public const string MacBookPro161Appa044Ae80EcoModesProfileId =
             "macbookpro16-1-appa044-ae80f34e-48-60eco-v3";
 
+        public const string MacBookPro161Appa044Ebb2EcoModesProfileId =
+            "macbookpro16-1-appa044-ebb24429-48-60eco-v3";
+
         private const string LegacyMacBookPro161Appa044EcoModesProfileId =
             "macbookpro16-1-appa044-48-58hz-v2";
 
@@ -58,6 +61,20 @@ namespace MacBookEco.Core
         private static readonly DetailedTiming LegacyAppa04458HzTiming =
             DetailedTiming.ParseHex(
                 "E7 91 00 50 C0 80 80 70 08 20 98 08 59 D7 10 00 00 1A");
+
+        // The EBB24429 panel encodes another image size (00 E0 31) in its
+        // native DTD. Its added modes keep that field with the same signal.
+        private static readonly DetailedTiming NativeAppa044Ebb2Timing =
+            DetailedTiming.ParseHex(
+                "E7 91 00 50 C0 80 37 70 08 20 98 08 00 E0 31 00 00 1A");
+
+        private static readonly DetailedTiming Appa044Ebb248HzTiming =
+            DetailedTiming.ParseHex(
+                "DC 91 00 50 C0 80 24 72 08 20 98 08 00 E0 31 00 00 1A");
+
+        private static readonly DetailedTiming Appa044Ebb2Eco60HzTiming =
+            DetailedTiming.ParseHex(
+                "20 92 00 50 C0 80 3C 70 08 20 98 08 00 E0 31 00 00 1A");
 
         private static readonly DisplayModeDefinition CompatibilityModeValue =
             new DisplayModeDefinition(
@@ -158,7 +175,26 @@ namespace MacBookEco.Core
                         "AMD Radeon Pro 5300M",
                         "30.0.13045.22003",
                         true,
-                        new[] { CompatibilityModeTemplate, EcoModeTemplate })
+                        new[] { CompatibilityModeTemplate, EcoModeTemplate }),
+                    CreateAppa044Profile(
+                        MacBookPro161Appa044Ebb2EcoModesProfileId,
+                        "MacBook Pro 16-inch 2019 / APPA044 EBB24429",
+                        "EBB244295E5F8AE2BC31D6C13CFB99D84CCB66236E3B2F788CDA1C57AB2235E6",
+                        "AMD Radeon Pro 5500M",
+                        "30.0.13045.22003",
+                        true,
+                        new[]
+                        {
+                            new ProfileModeTemplate(
+                                CompatibilityModeValue,
+                                Appa044Ebb248HzTiming),
+                            new ProfileModeTemplate(
+                                EcoModeValue,
+                                Appa044Ebb2Eco60HzTiming,
+                                60000U,
+                                1001U)
+                        },
+                        NativeAppa044Ebb2Timing)
                 });
 
         // Historical app-owned profiles remain compiled only so existing
@@ -304,7 +340,8 @@ namespace MacBookEco.Core
             string verifiedGpuName,
             string verifiedDriverVersion,
             bool experimentalAdditionalModes,
-            ProfileModeTemplate[] templates)
+            ProfileModeTemplate[] templates,
+            DetailedTiming nativeTiming = null)
         {
             var modes = new List<DisplayRefreshMode>();
             for (var index = 0; index < templates.Length; index++)
@@ -324,7 +361,7 @@ namespace MacBookEco.Core
                 new[] { "MacBookPro16,1" },
                 "APPA044",
                 normalizedEdidSignature,
-                NativeAppa044Timing,
+                nativeTiming ?? NativeAppa044Timing,
                 modes.ToArray(),
                 verifiedGpuName,
                 "PCI\\VEN_1002&DEV_7340",
